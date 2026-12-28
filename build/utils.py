@@ -6,6 +6,7 @@ from pathlib import Path
 import requests
 from python_on_whales import DockerClient
 from steam.client import SteamClient
+from steam.core.cm import CMClient
 
 
 def get_podman_client() -> DockerClient:
@@ -52,11 +53,27 @@ def get_rust_build_id() -> str:
 
     :return:
     """
-    client = SteamClient()
-    client.anonymous_login()
+    client = SteamClient(protocol=CMClient.PROTOCOL_WEBSOCKET)
     client.verbose_debug = False
-    info: dict = client.get_product_info(apps=[258550], timeout=1)
+
+    print("Connecting to Steam using WebSocket...")
+    login_result = client.anonymous_login()
+
+    if not client.logged_on:
+        raise RuntimeError(f"Steam anonymous login failed: {login_result}")
+
+    print("Connected to Steam successfully.")
+    print("Requesting Rust product information...")
+
+    info: dict = client.get_product_info(
+        apps=[258550],
+        timeout=30,
+    )
+
     build_id: str = info["apps"][258550]["depots"]["branches"]["public"]["buildid"]
+
+    print(f"Rust build ID: {build_id}")
+
     return build_id
 
 
